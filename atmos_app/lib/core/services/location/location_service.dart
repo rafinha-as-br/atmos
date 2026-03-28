@@ -9,64 +9,123 @@ class LocationService {
   final String _baseUrl = 'https://nominatim.openstreetmap.org/search';
 
   Future<List<LocationSuggestion>> getSuggestions(String query) async {
-    final url = Uri.parse('$_baseUrl?q=$query&format=json&limit=5');
-    
+    if (query.trim().isEmpty) return [];
+
+    final url = Uri.parse(
+      '$_baseUrl?q=${Uri.encodeComponent(query)}&format=json&addressdetails=1&limit=10',
+    );
+
     try {
       final response = await http.get(
-          url,
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.11'
-          }
+        url,
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'flutter-location-search-app',
+        },
       );
+
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
-        print('data: ${data}');
-        return data.map((item) => _NominatimResultDto.fromJson(item).toSuggestion()).toList();
-      }
 
-    } catch (e) {
-      // Log error
+        return data
+            .map((item) => _NominatimResultDto.fromJson(item))
+            .where((e) => e != null)
+            .map((e) => e!.toSuggestion())
+            .toList();
+      }
+    } catch (_) {
+      // log opcional
     }
+
     return [];
   }
 }
 
 class LocationSuggestion {
-  final String displayName;
+  final String cityName;
+  final String regionName;
+  final String countryName;
   final double lat;
   final double lon;
 
   LocationSuggestion({
-    required this.displayName,
+    required this.cityName,
+    required this.regionName,
+    required this.countryName,
     required this.lat,
     required this.lon,
   });
 }
 
 class _NominatimResultDto {
-  final String displayName;
+  final String city;
+  final String state;
+  final String country;
   final double lat;
   final double lon;
 
   _NominatimResultDto({
-    required this.displayName,
+    required this.city,
+    required this.state,
+    required this.country,
     required this.lat,
     required this.lon,
   });
 
-  factory _NominatimResultDto.fromJson(Map<String, dynamic> json) {
+  static _NominatimResultDto? fromJson(Map<String, dynamic> json) {
+    final address = json['address'] ?? {};
+
+    String pickFirst(List<String> keys) {
+      for (final key in keys) {
+        final value = address[key];
+        if (value != null && value.toString().isNotEmpty) {
+          return value.toString();
+        }
+      }
+      return '';
+    }
+
+    final city = pickFirst([
+      'city',
+      'town',
+      'village',
+      'municipality',
+      'hamlet',
+      'county',
+      'state_district',
+    ]);
+
+    final state = pickFirst([
+      'state',
+      'region',
+      'province',
+      'state_district',
+      'county',
+    ]);
+
+    final country = address['country'] ?? '';
+
+    final lat = double.tryParse(json['lat'].toString());
+    final lon = double.tryParse(json['lon'].toString());
+
+    if (lat == null || lon == null || country.isEmpty) {
+      return null;
+    }
+
     return _NominatimResultDto(
-      displayName: json['display_name'] ?? '',
-      lat: double.parse(json['lat']),
-      lon: double.parse(json['lon']),
+      city: city,
+      state: state,
+      country: country,
+      lat: lat,
+      lon: lon,
     );
   }
 
   LocationSuggestion toSuggestion() {
     return LocationSuggestion(
-      displayName: displayName,
+      cityName: city,
+      regionName: state,
+      countryName: country,
       lat: lat,
       lon: lon,
     );
