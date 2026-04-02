@@ -1,14 +1,12 @@
 import 'package:atmos_app/features/search_city/presentation/widgets/city_suggestion_card.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/services/location/location_service.dart';
-import '../../../../app/providers/location_controller.dart';
 
 /* Todo:
 *   - Adjust the search suggestion for showing the city name, lat, lon and country name.
 *   -
 *
 * */
-
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -41,9 +39,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search City'),
-      ),
+      appBar: AppBar(title: const Text('Search City')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -54,7 +50,7 @@ class _SearchPageState extends State<SearchPage> {
               decoration: InputDecoration(
                 labelText: 'City Name',
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _isLoading 
+                suffixIcon: _isLoading
                     ? const Padding(
                         padding: EdgeInsets.all(12),
                         child: CircularProgressIndicator(strokeWidth: 2),
@@ -72,7 +68,7 @@ class _SearchPageState extends State<SearchPage> {
                       itemBuilder: (context, index) {
                         final suggestion = _suggestions[index];
                         return CitySuggestionCard(
-                            locationSuggestion: suggestion
+                          locationSuggestion: suggestion,
                         );
                       },
                     ),

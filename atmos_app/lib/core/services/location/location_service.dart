@@ -34,7 +34,6 @@ class LocationService {
             .toList();
       }
     } catch (_) {
-      // log opcional
     }
 
     return [];
